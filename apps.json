@@ -18,12 +18,12 @@
     {
       "id": "sshsync",
       "repo": "cstone1983/synced-ssh-client",
-      "ref": "ccr-3c73950e-otgid7",
+      "ref": "main",
       "type": "flutter",
       "flutter": "3.50.1",
       "java": "17",
       "dir": "app",
-      "package": "dev.sshsync.sshsync",
+      "package": "dev.sshsync.sshsync.dev",
       "version_code_base": 1000,
       "apk_dir": "build/app/outputs/flutter-apk"
     },
