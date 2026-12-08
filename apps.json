@@ -48,6 +48,18 @@
       "version_code_base": 1000,
       "gradle_task": ":app:assembleRelease",
       "apk_dir": "app/build/outputs/apk/release"
+    },
+    {
+      "id": "homebrain",
+      "repo": "cstone1983/second-brain",
+      "ref": "main",
+      "type": "gradle",
+      "java": "17",
+      "dir": "android",
+      "package": "io.github.cstone1983.homebrain",
+      "version_code_base": 1000,
+      "gradle_task": ":app:assembleRelease",
+      "apk_dir": "app/build/outputs/apk/release"
     }
   ]
 }
