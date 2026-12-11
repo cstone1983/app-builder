@@ -60,6 +60,17 @@
       "version_code_base": 1000,
       "gradle_task": ":app:assembleRelease",
       "apk_dir": "app/build/outputs/apk/release"
+    },
+    {
+      "id": "pantry",
+      "repo": "cstone1983/pantry-app",
+      "ref": "main",
+      "type": "gradle",
+      "java": "17",
+      "package": "io.github.cstone1983.pantry",
+      "version_code_base": 1000,
+      "gradle_task": ":app:assembleRelease",
+      "apk_dir": "app/build/outputs/apk/release"
     }
   ]
 }
