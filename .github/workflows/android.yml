@@ -2,6 +2,9 @@ name: android
 
 # build   - checks out the app's source (read-only), builds an UNSIGNED release APK. Never has
 #           access to the release key. Runs app code, so it gets nothing it doesn't need.
+# build-private - the same for apps whose repo is private. This repo is public, so is everything a
+#           run leaves behind: that job shows no build log, fills no cache, and is the only one that
+#           names the app's read-only deploy key.
 # publish - only on main, in the protected "release-signing" environment: signs the APK built
 #           above (never checks out app code), checks the signer, creates a PRE-release here.
 #           You promote a pre-release to a full release to deploy it; Obtainium only installs
@@ -36,6 +39,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
+      public: ${{ steps.m.outputs.public }}
+      private: ${{ steps.m.outputs.private }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,21 +53,23 @@ jobs:
 
   build:
     needs: plan
+    if: needs.plan.outputs.public != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+        include: ${{ fromJSON(needs.plan.outputs.public) }}
     name: build ${{ matrix.id }}
-    env:
+    env: &build_env
       APP_ID: ${{ matrix.id }}
       APP_PKG: ${{ matrix.package }}
       APP_DIR: ${{ matrix.dir }}
       CSA_RUN: ${{ github.run_number }}
       CSA_VERSION_CODE_BASE: ${{ matrix.version_code_base }}
     steps:
-      - name: Check out app-builder
+      - &builder
+        name: Check out app-builder
         uses: actions/checkout@v4
         with:
           path: builder
@@ -79,7 +86,8 @@ jobs:
           # Fine-grained, read-only token for private app repos; public repos need none.
           token: ${{ secrets.SOURCE_READ_TOKEN || github.token }}
 
-      - uses: actions/setup-java@v4
+      - &java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
@@ -113,7 +121,8 @@ jobs:
           path: ${{ matrix.cache_paths }}
           key: native-${{ matrix.id }}-${{ steps.ck.outputs.key }}
 
-      - name: Version
+      - &version
+        name: Version
         id: ver
         run: |
           echo "code=$((CSA_VERSION_CODE_BASE + CSA_RUN))" >> "$GITHUB_OUTPUT"
@@ -146,7 +155,8 @@ jobs:
           base=$(sed -nE 's/^version:[[:space:]]*([^+[:space:]]+).*/\1/p' pubspec.yaml)
           flutter build apk --release --build-number "$VC" --build-name "${base:-0.0.0}.$CSA_RUN"
 
-      - name: Collect and check the APK
+      - &collect
+        name: Collect and check the APK
         env:
           APK_DIR: src/${{ matrix.dir }}/${{ matrix.apk_dir }}
           VC: ${{ steps.ver.outputs.code }}
@@ -174,7 +184,8 @@ jobs:
           cat out/meta.json
           echo "### $APP_ID $name (versionCode $code)" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Self-test signing with a throwaway key
+      - &selftest
+        name: Self-test signing with a throwaway key
         run: |
           export KS_FILE="$RUNNER_TEMP/throwaway.jks" KS_PASS="$(openssl rand -hex 16)" KEY_ALIAS=test
           export KEY_PASS="$KS_PASS" SIGN_SELFTEST=1
@@ -183,15 +194,53 @@ jobs:
           bash builder/ci/sign.sh out/app.apk "$RUNNER_TEMP/selftest.apk"
           rm -f "$KS_FILE" "$RUNNER_TEMP/selftest.apk"
 
-      - uses: actions/upload-artifact@v4
+      - &upload
+        uses: actions/upload-artifact@v4
         with:
           name: apk-${{ matrix.id }}
           path: out/
           retention-days: 7
           if-no-files-found: error
 
+  build-private:
+    needs: plan
+    if: needs.plan.outputs.private != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.private) }}
+    name: build ${{ matrix.id }}
+    env: *build_env
+    steps:
+      - *builder
+
+      # One step per private app, so each key is only ever used for its own repo. The key goes from
+      # memory to ssh-agent, never to a file, and the agent is gone before the app's code runs.
+      - name: Fetch autopilot's source
+        if: matrix.id == 'autopilot'
+        env:
+          DEPLOY_KEY: ${{ secrets.AUTOPILOT_DEPLOY_KEY }}
+          REF: ${{ matrix.ref }}
+        run: bash builder/ci/fetch-private.sh cstone1983/Autopilot "$REF" src
+
+      - *java
+      - *version
+
+      - name: Build (Gradle, unsigned, log hidden)
+        working-directory: src/${{ matrix.dir }}
+        env:
+          CSA_VERSION_CODE: ${{ steps.ver.outputs.code }}
+          TASK: ${{ matrix.gradle_task }}
+        run: bash "$GITHUB_WORKSPACE/builder/ci/build-hidden.sh" "$TASK"
+
+      - *collect
+      - *selftest
+      - *upload
+
   publish:
-    needs: [plan, build]
+    needs: [plan, build, build-private]
     # Per app: one app failing to build does not stop the others being published.
     if: >-
       always() && needs.plan.result == 'success' &&

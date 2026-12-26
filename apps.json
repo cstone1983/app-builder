@@ -71,6 +71,20 @@
       "version_code_base": 1000,
       "gradle_task": ":app:assembleRelease",
       "apk_dir": "app/build/outputs/apk/release"
+    },
+    {
+      "id": "autopilot",
+      "_comment": "Private repo: built by the build-private job, which hides its log and uses a read-only deploy key.",
+      "private": true,
+      "repo": "cstone1983/Autopilot",
+      "ref": "main",
+      "type": "gradle",
+      "java": "21",
+      "dir": "android",
+      "package": "io.github.cstone1983.autopilot",
+      "version_code_base": 1000,
+      "gradle_task": ":app:assembleRelease",
+      "apk_dir": "app/build/outputs/apk/release"
     }
   ]
 }
