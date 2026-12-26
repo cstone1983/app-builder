@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Prints the build matrix for GitHub Actions: `matrix=<json>` for the apps asked for.
+"""Prints the build matrices for GitHub Actions, for the apps asked for: `matrix=` has all of them,
+`public=` and `private=` split them by apps.json's "private" flag ([] when there are none).
 
 Env: APP = an app id from apps.json, a comma list, or "all"; REF = optional ref override (only
 allowed with a single app). Fails on an unknown id so a typo never builds nothing silently.
@@ -34,6 +35,13 @@ for a in apps:
     a.setdefault("cache_paths", "")
     a.setdefault("cache_key_files", "")
     a.setdefault("flutter", "")
+    a["private"] = a.get("private") is True
     out.append(a)
 
-print("matrix=" + json.dumps(out, separators=(",", ":")))
+def show(name, rows):
+    print(f"{name}=" + json.dumps(rows, separators=(",", ":")))
+
+
+show("matrix", out)
+show("public", [a for a in out if not a["private"]])
+show("private", [a for a in out if a["private"]])
