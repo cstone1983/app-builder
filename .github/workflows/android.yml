@@ -225,6 +225,13 @@ jobs:
           REF: ${{ matrix.ref }}
         run: bash builder/ci/fetch-private.sh cstone1983/Autopilot "$REF" src
 
+      - name: Fetch tablet-control's source
+        if: matrix.id == 'tablet-control'
+        env:
+          DEPLOY_KEY: ${{ secrets.TABLET_CONTROL_DEPLOY_KEY }}
+          REF: ${{ matrix.ref }}
+        run: bash builder/ci/fetch-private.sh cstone1983/tablet-control "$REF" src
+
       - *java
       - *version
 

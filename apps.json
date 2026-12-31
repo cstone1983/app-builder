@@ -85,6 +85,19 @@
       "version_code_base": 1000,
       "gradle_task": ":app:assembleRelease",
       "apk_dir": "app/build/outputs/apk/release"
+    },
+    {
+      "id": "tablet-control",
+      "_comment": "Private repo, built like autopilot, with a deploy key of its own.",
+      "private": true,
+      "repo": "cstone1983/tablet-control",
+      "ref": "main",
+      "type": "gradle",
+      "java": "21",
+      "package": "io.github.cstone1983.tabletcontrol",
+      "version_code_base": 1000,
+      "gradle_task": ":app:assembleRelease",
+      "apk_dir": "app/build/outputs/apk/release"
     }
   ]
 }
